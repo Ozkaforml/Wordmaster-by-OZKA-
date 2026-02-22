@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Master by ÖZKA</title>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI',Tahoma,Verdana,sans-serif;
+    background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+.container{
+    background:rgba(0,0,0,0.65);
+    backdrop-filter:blur(15px);
+    padding:30px;
+    border-radius:20px;
+    width:95%;
+    max-width:550px;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,0.5);
+    border:1px solid white;
+}
+button{
+    padding:14px;
+    margin:8px 0;
+    width:100%;
+    border:none;
+    border-radius:12px;
+    font-size:16px;
+    cursor:pointer;
+    font-weight:600;
+}
+.option{background:white;color:#2a5298;}
+.option:hover{transform:scale(1.02);}
+.correct{background:#2ecc71!important;color:white;}
+.wrong{background:#e74c3c!important;color:white;}
+.startBtn{background:#00c9ff;color:white;margin-top:15px;}
+.levelBtn{background:rgba(255,255,255,0.2);color:white;border:1px solid white;}
+#timer{font-size:32px;font-weight:bold;margin-bottom:10px;color:#ffeb3b;}
+#score{font-size:18px;margin-bottom:15px;}
+#word-type{font-style:italic;font-size:14px;color:#ff7675;margin-bottom:5px;}
+table{width:100%;margin-top:15px;border-collapse:collapse;}
+th,td{padding:10px;border-bottom:1px solid rgba(255,255,255,0.2);}
+th{background:rgba(255,255,255,0.2);}
+.gold{color:gold;font-weight:bold;}
+.silver{color:silver;font-weight:bold;}
+.bronze{color:#cd7f32;font-weight:bold;}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>🌍 Vocabulary Arena</h2>
+
+<div id="menu">
+<input id="username" placeholder="İsminiz"
+style="padding:12px;width:100%;border-radius:10px;border:none;margin-bottom:15px;">
+<button class="levelBtn" onclick="setLevel('B1')">B1 Level</button>
+<button class="levelBtn" onclick="setLevel('B1PLUS')">B1+ Level</button>
+</div>
+
+<div id="game" style="display:none;">
+<div id="timer">67</div>
+<div id="score">Score: 0</div>
+<div id="word-type"></div>
+<h3 id="question"></h3>
+<div id="options"></div>
+</div>
+
+<div id="result" style="display:none;">
+<h3>Oyun Bitti!</h3>
+<p id="finalScore"></p>
+<button class="startBtn" onclick="restartGame()">Tekrar Oyna</button>
+<h4>🌍 Global Top 10</h4>
+<div id="leaderboard"></div>
+</div>
+
+</div>
+
+<!-- FIREBASE FULL -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { 
+  getFirestore, collection, addDoc, getDocs, 
+  query, orderBy, limit 
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDX2jaRlZbRmhlO4-QdF48-uuJpBBsUS9g",
+  authDomain: "wordmaster-by-ozka.firebaseapp.com",
+  projectId: "wordmaster-by-ozka",
+  storageBucket: "wordmaster-by-ozka.firebasestorage.app",
+  messagingSenderId: "311837821903",
+  appId: "1:311837821903:web:3ca93973e06bcf734320ba"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.db = db;
+window.collection = collection;
+window.addDoc = addDoc;
+window.getDocs = getDocs;
+window.query = query;
+window.orderBy = orderBy;
+window.limit = limit;
+</script>
+
+<script>
+/* ---------------- WORD DATA ---------------- */
+const B1 = [
+    {en:"Unusual", type:"Adj", tr:"Sıradışı"}, {en:"On holiday", type:"Phrase", tr:"Tatilde"}, {en:"Travel around", type:"Verb", tr:"Seyahat etmek"}, {en:"Go wrong", type:"Verb phrase", tr:"Ters gitmek"}, {en:"Idea", type:"Noun", tr:"Fikir"}, {en:"Take off", type:"Verb", tr:"Kalkış yapmak"}, {en:"Airport", type:"Noun", tr:"Havalimanı"}, {en:"Gorgeous", type:"Adj", tr:"Muhteşem"}, {en:"Become", type:"Verb", tr:"Olmak"}, {en:"Give smb a lift", type:"Verb phrase", tr:"Birine arabayla bırakmak"}, {en:"Platform", type:"Noun", tr:"Peron"}, {en:"Hostel", type:"Noun", tr:"Hostel"}, {en:"Exciting", type:"Adj", tr:"Heyecan verici"}, {en:"Get to", type:"Verb phrase", tr:"Varış yapmak"}, {en:"Explore", type:"Verb", tr:"Keşfetmek"}, {en:"Adventure", type:"Noun", tr:"Macera"}, {en:"Traffic jam", type:"Noun", tr:"Trafik sıkışıklığı"}, {en:"Arrival", type:"Noun", tr:"Varış"}, {en:"Destination", type:"Noun", tr:"Varış noktası"}, {en:"Souvenir", type:"Noun", tr:"Hatıra"}, {en:"Backpack", type:"Noun", tr:"Sırt çantası"}, {en:"Passport", type:"Noun", tr:"Pasaport"}, {en:"Suitcase", type:"Noun", tr:"Valiz"}, {en:"Embassy", type:"Noun", tr:"Elçilik"}, {en:"Arrive", type:"Verb", tr:"Varmak"}, {en:"Journey", type:"Noun", tr:"Yolculuk"}, {en:"Wildlife", type:"Noun", tr:"Yaban hayatı"}, {en:"View", type:"Noun", tr:"Manzara"}, {en:"Accommodation", type:"Noun", tr:"Konaklama"}, {en:"Receptionist", type:"Noun", tr:"Resepsiyonist"}, {en:"Trip", type:"Noun", tr:"Gezi"}, {en:"Map", type:"Noun", tr:"Harita"}, {en:"Guidebook", type:"Noun", tr:"Rehber kitap"}, {en:"Check in", type:"Verb phrase", tr:"Otele giriş yapmak"}, {en:"Check out", type:"Verb phrase", tr:"Otelden çıkmak"}, {en:"Do sightseeing", type:"Verb phrase", tr:"Gezi yapmak"}, {en:"Have an adventure", type:"Verb phrase", tr:"Macera yaşamak"}, {en:"Colourful", type:"Adj", tr:"Renkli"}, {en:"Warm", type:"Adj", tr:"Ilık / sıcak"},
+    {en:"Cash", type:"Noun", tr:"Nakit"}, {en:"Charity", type:"Noun", tr:"Yardım kurumu"}, {en:"Gift", type:"Noun", tr:"Hediye"}, {en:"Product", type:"Noun", tr:"Ürün"}, {en:"Discount", type:"Noun", tr:"İndirim"}, {en:"Volunteer", type:"Noun", tr:"Gönüllü"}, {en:"Budget", type:"Noun", tr:"Bütçe"}, {en:"Receipt", type:"Noun", tr:"Fiş"}, {en:"Borrow", type:"Verb", tr:"Ödünç almak"}, {en:"Lend", type:"Verb", tr:"Ödünç vermek"}, {en:"Customer", type:"Noun", tr:"Müşteri"}, {en:"Wage", type:"Noun", tr:"Maaş"}, {en:"Price", type:"Noun", tr:"Fiyat"}, {en:"Owe", type:"Verb", tr:"Borçlu olmak"}, {en:"Pay back", type:"Verb phrase", tr:"Geri ödemek"}, {en:"Loan", type:"Noun", tr:"Kredi"}, {en:"Savings", type:"Noun", tr:"Birikim"}, {en:"Withdraw", type:"Verb", tr:"Para çekmek"}, {en:"Deposit", type:"Noun/Verb", tr:"Para yatırmak"}, {en:"Credit card", type:"Noun", tr:"Kredi kartı"}, {en:"Refund", type:"Noun", tr:"İade"}, {en:"Afford", type:"Verb", tr:"Gücü yetmek"}, {en:"Bargain", type:"Noun/Verb", tr:"Pazarlık / Ucuz fırsat"}, {en:"Sale", type:"Noun", tr:"İndirim"}, {en:"Spend money", type:"Verb phrase", tr:"Para harcamak"}, {en:"Shop assistant", type:"Noun", tr:"Satış görevlisi"}, {en:"Till", type:"Noun", tr:"Kasa"},
+    {en:"Wedding", type:"Noun", tr:"Düğün"}, {en:"Celebration", type:"Noun", tr:"Kutlama"}, {en:"Tradition", type:"Noun", tr:"Gelenek"}, {en:"Appearance", type:"Noun", tr:"Görünüş"}, {en:"Necklace", type:"Noun", tr:"Kolye"}, {en:"Belt", type:"Noun", tr:"Kemer"}, {en:"Earrings", type:"Noun", tr:"Küpe"}, {en:"Suit", type:"Noun", tr:"Takım elbise"}, {en:"Raincoat", type:"Noun", tr:"Yağmurluk"}, {en:"Outfit", type:"Noun", tr:"Kıyafet"}, {en:"Government", type:"Noun", tr:"Hükümet"}, {en:"Support", type:"Noun/Verb", tr:"Desteklemek"}, {en:"Debt", type:"Noun", tr:"Borç"}, {en:"Career", type:"Noun", tr:"Kariyer"}, {en:"Invite", type:"Verb", tr:"Davet etmek"}, {en:"Respond", type:"Verb", tr:"Cevap vermek"}, {en:"Advantage", type:"Noun", tr:"Avantaj"}, {en:"Beneficial", type:"Adj", tr:"Faydalı"}, {en:"Ceremony", type:"Noun", tr:"Tören"}, {en:"Crowd", type:"Noun", tr:"Kalabalık"}, {en:"Modern", type:"Adj", tr:"Modern"}, {en:"Peaceful", type:"Adj", tr:"Huzurlu"},
+    {en:"Independent", type:"Adj", tr:"Bağımsız"}, {en:"Scary", type:"Adj", tr:"Korkutucu"}, {en:"Dangerous", type:"Adj", tr:"Tehlikeli"}, {en:"Training", type:"Noun", tr:"Eğitim"}, {en:"Plumber", type:"Noun", tr:"Tesisatçı"}, {en:"Accountant", type:"Noun", tr:"Muhasebeci"}, {en:"Gardener", type:"Noun", tr:"Bahçıvan"}, {en:"Hairdresser", type:"Noun", tr:"Kuaför"}, {en:"Electrician", type:"Noun", tr:"Elektrikçi"}, {en:"Scientist", type:"Noun", tr:"Bilim insanı"}, {en:"IT worker", type:"Noun", tr:"BT çalışanı"}, {en:"Qualification", type:"Noun", tr:"Yeterlilik"}, {en:"University degree", type:"Noun phrase", tr:"Üniversite diploması"}, {en:"Salary", type:"Noun", tr:"Maaş"}, {en:"Self-employed", type:"Adj", tr:"Serbest çalışan"}, {en:"Employee", type:"Noun", tr:"Çalışan"}, {en:"Employer", type:"Noun", tr:"İşveren"}, {en:"Experience", type:"Noun", tr:"Deneyim"}, {en:"Retire", type:"Verb", tr:"Emekli olmak"}, {en:"Promotion", type:"Noun", tr:"Terfi"}, {en:"Unemployed", type:"Adj", tr:"İşsiz"}, {en:"Apply for", type:"Phrasal verb", tr:"Başvurmak"}, {en:"Resign", type:"Verb", tr:"İstifa etmek"}, {en:"Quit", type:"Verb", tr:"Bırakmak"}, {en:"Do overtime", type:"Verb phrase", tr:"Fazla mesai yapmak"}, {en:"Shift", type:"Noun", tr:"Vardiya"}, {en:"Permanent", type:"Adj", tr:"Kalıcı"}, {en:"Temporary", type:"Adj", tr:"Geçici"}, {en:"Workplace", type:"Noun", tr:"İş yeri"}, {en:"Earn", type:"Verb", tr:"Kazanmak"}, {en:"Staff", type:"Noun", tr:"Personel"}, {en:"Opportunity", type:"Noun", tr:"Fırsat"},
+    {en:"Advice", type:"Noun", tr:"Tavsiye"}, {en:"Afraid", type:"Adj", tr:"Korkmuş"}, {en:"Addicted to", type:"Adj phrase", tr:"Bağımlı"}, {en:"Concentrate", type:"Verb", tr:"Konsantre olmak"}, {en:"Handle", type:"Verb", tr:"Başa çıkmak"}, {en:"Reward", type:"Noun", tr:"Ödül"}, {en:"Screen", type:"Noun", tr:"Ekran"}, {en:"Device", type:"Noun", tr:"Cihaz"}, {en:"Mess", type:"Noun", tr:"Dağınıklık"}, {en:"Turn on", type:"Phrasal verb", tr:"Açmak"}, {en:"Turn off", type:"Phrasal verb", tr:"Kapatmak"}, {en:"Perfectly", type:"Adverb", tr:"Mükemmel şekilde"}, {en:"Stressed", type:"Adj", tr:"Stresli"}, {en:"Injury", type:"Noun", tr:"Yaralanma"}, {en:"Essential", type:"Adj", tr:"Gerekli"}, {en:"Effort", type:"Noun", tr:"Çaba"}, {en:"Graduate", type:"Verb", tr:"Mezun olmak"}, {en:"Enroll", type:"Verb", tr:"Kayıt olmak"}, {en:"Attend a lecture", type:"Verb phrase", tr:"Derse katılmak"}, {en:"Revise", type:"Verb", tr:"Tekrar yapmak"}, {en:"Take notes", type:"Verb phrase", tr:"Not almak"}, {en:"Pass an exam", type:"Verb phrase", tr:"Sınavı geçmek"}, {en:"Fail an exam", type:"Verb phrase", tr:"Sınavdan kalmak"}, {en:"Essay", type:"Noun", tr:"Kompozisyon"}, {en:"Research", type:"Noun", tr:"Araştırma"}, {en:"Guidance", type:"Noun", tr:"Rehberlik"},
+    {en:"Life-changing", type:"Adj", tr:"Hayat değiştiren"}, {en:"Lifestyle", type:"Noun", tr:"Yaşam tarzı"}, {en:"Achievement", type:"Noun", tr:"Başarı"}, {en:"Healthy", type:"Adj", tr:"Sağlıklı"}, {en:"Healthcare", type:"Noun", tr:"Sağlık hizmeti"}, {en:"Medicine", type:"Noun", tr:"İlaç"}, {en:"Flu", type:"Noun", tr:"Grip"}, {en:"Rash", type:"Noun", tr:"Döküntü"}, {en:"Allergy", type:"Noun", tr:"Alerji"}, {en:"Treatment", type:"Noun", tr:"Tedavi"}, {en:"Symptom", type:"Noun", tr:"Belirti"}, {en:"Painful", type:"Adj", tr:"Acı verici"}, {en:"Exhausted", type:"Adj", tr:"Çok yorgun"}, {en:"Comfortable", type:"Adj", tr:"Rahat"}, {en:"Active", type:"Adj", tr:"Aktif"}, {en:"Fit", type:"Adj", tr:"Formda"}, {en:"Get fit", type:"Verb phrase", tr:"Formda olmak"}, {en:"Keep in shape", type:"Verb phrase", tr:"Formda kalmak"}, {en:"Do some exercise", type:"Verb phrase", tr:"Egzersiz yapmak"}, {en:"Operation", type:"Noun", tr:"Ameliyat"}, {en:"Prescription", type:"Noun", tr:"Reçete"}, {en:"Chemist’s", type:"Noun", tr:"Eczane"}, {en:"Diet", type:"Noun", tr:"Diyet"}, {en:"Put on weight", type:"Phrasal verb", tr:"Kilo almak"}, {en:"Backache", type:"Noun", tr:"Sırt ağrısı"}, {en:"Stomachache", type:"Noun", tr:"Mide ağrısı"}, {en:"Have a temperature", type:"Verb phrase", tr:"Ateşi olmak"},
+    {en:"Art", type:"Noun", tr:"Sanat"}, {en:"Literature", type:"Noun", tr:"Edebiyat"}, {en:"Leisure", type:"Noun", tr:"Boş zaman"}, {en:"Apologise", type:"Verb", tr:"Özür dilemek"}, {en:"Review", type:"Noun/Verb", tr:"İnceleme"}, {en:"Graffiti", type:"Noun", tr:"Grafiti"}, {en:"Architecture", type:"Noun", tr:"Mimarlık"}, {en:"Novel", type:"Noun", tr:"Roman"}, {en:"Poem", type:"Noun", tr:"Şiir"}, {en:"Album", type:"Noun", tr:"Albüm"}, {en:"Sculpture", type:"Noun", tr:"Heykel"}, {en:"Competition", type:"Noun", tr:"Yarışma"}, {en:"Winner", type:"Noun", tr:"Kazanan"}, {en:"Recommend", type:"Verb", tr:"Tavsiye etmek"}, {en:"Audience", type:"Noun", tr:"Seyirci"}, {en:"Famous", type:"Adj", tr:"Ünlü"}, {en:"Release", type:"Verb", tr:"Yayınlamak"}, {en:"Publish", type:"Verb", tr:"Yayınlamak"}, {en:"Inspire", type:"Verb", tr:"İlham vermek"}, {en:"Appreciate", type:"Verb", tr:"Takdir etmek"}, {en:"Identity", type:"Noun", tr:"Kimlik"}, {en:"Justice", type:"Noun", tr:"Adalet"}, {en:"Humanity", type:"Noun", tr:"İnsanlık"}, {en:"Influence", type:"Noun/Verb", tr:"Etki"}, {en:"Creativity", type:"Noun", tr:"Yaratıcılık"},
+    {en:"Degree", type:"Noun", tr:"Diploma"}, {en:"Law", type:"Noun", tr:"Hukuk"}, {en:"Drama", type:"Noun", tr:"Drama"}, {en:"Psychology", type:"Noun", tr:"Psikoloji"}, {en:"Engineering", type:"Noun", tr:"Mühendislik"}, {en:"Business management", type:"Noun phrase", tr:"İşletme yönetimi"}, {en:"Interview", type:"Noun", tr:"Mülakat"}, {en:"Bullying", type:"Noun", tr:"Zorbalık"}, {en:"Knowledge", type:"Noun", tr:"Bilgi"}, {en:"Skill", type:"Noun", tr:"Yetenek"}, {en:"Academic", type:"Adj", tr:"Akademik"}, {en:"Elementary school", type:"Noun phrase", tr:"İlkokul"}, {en:"Grow up", type:"Phrasal verb", tr:"Büyümek"}, {en:"Design", type:"Verb/Noun", tr:"Tasarlamak / Tasarım"}, {en:"Mechanical", type:"Adj", tr:"Mekanik"}, {en:"Physics", type:"Noun", tr:"Fizik"}, {en:"History", type:"Noun", tr:"Tarih"}, {en:"Chemistry", type:"Noun", tr:"Kimya"}, {en:"Biology", type:"Noun", tr:"Biyoloji"}, {en:"Script", type:"Noun", tr:"Senaryo"}, {en:"Improve", type:"Verb", tr:"Geliştirmek"}, {en:"Manage", type:"Verb", tr:"Başarmak / Yönetmek"}, {en:"Production", type:"Noun", tr:"Üretim"}, {en:"Ambitious", type:"Adj", tr:"Hırslı"}, {en:"Intelligent", type:"Adj", tr:"Zeki"}, {en:"Lecture", type:"Noun", tr:"Ders"},
+    {en:"Moral", type:"Noun", tr:"Ahlak"}, {en:"Dilemma", type:"Noun", tr:"İkilem"}, {en:"Complaint", type:"Noun", tr:"Şikayet"}, {en:"Make a complaint", type:"Verb phrase", tr:"Şikayet etmek"}, {en:"Apology", type:"Noun", tr:"Özür"}, {en:"Refund", type:"Noun", tr:"Para iadesi"}, {en:"Exchange", type:"Verb/Noun", tr:"Değişim"}, {en:"Delivery", type:"Noun", tr:"Teslimat"}, {en:"Order", type:"Noun/Verb", tr:"Sipariş"}, {en:"Value", type:"Noun", tr:"Değer"}, {en:"Demand", type:"Noun/Verb", tr:"Talep"}, {en:"Freedom", type:"Noun", tr:"Özgürlük"}, {en:"Authority", type:"Noun", tr:"Otorite"}, {en:"Limit", type:"Noun/Verb", tr:"Sınır"}, {en:"Explain", type:"Verb", tr:"Açıklamak"}, {en:"Describe", type:"Verb", tr:"Tanımlamak"}, {en:"Protect", type:"Verb", tr:"Koruma"}, {en:"Provide", type:"Verb", tr:"Sağlamak"}, {en:"Arrange", type:"Verb", tr:"Düzenlemek"}, {en:"Similar", type:"Adj", tr:"Benzer"}, {en:"Polite", type:"Adj", tr:"Kibar"}, {en:"Frustrated", type:"Adj", tr:"Hayal kırıklığına uğramış"}, {en:"Annoyed", type:"Adj", tr:"Sinirli"},
+    {en:"Discovery", type:"Noun", tr:"Keşif"}, {en:"Invention", type:"Noun", tr:"İcat"}, {en:"Solve", type:"Verb", tr:"Çözmek"}, {en:"Crime", type:"Noun", tr:"Suç"}, {en:"Historical", type:"Adj", tr:"Tarihi"}, {en:"Escape", type:"Verb", tr:"Kaçmak"}, {en:"Destroy", type:"Verb", tr:"Yok etmek"}, {en:"Emperor", type:"Noun", tr:"İmparator"}, {en:"Species", type:"Noun", tr:"Tür"}, {en:"Century", type:"Noun", tr:"Yüzyıl"}, {en:"Character", type:"Noun", tr:"Karakter"}, {en:"Border", type:"Noun", tr:"Sınır"}, {en:"Victim", type:"Noun", tr:"Mağdur"}, {en:"Army", type:"Noun", tr:"Ordu"}, {en:"Radar", type:"Noun", tr:"Radar"}, {en:"Secret", type:"Adj", tr:"Gizli"}, {en:"Curious", type:"Adj", tr:"Meraklı"}, {en:"Reputation", type:"Noun", tr:"İtibar"}, {en:"Dig", type:"Verb", tr:"Kazmak"}, {en:"Bury", type:"Verb", tr:"Gömme"}, {en:"Underground", type:"Adj", tr:"Yeraltı"}, {en:"Lizard", type:"Noun", tr:"Kertenkele"},
+    {en:"Crew", type:"Noun", tr:"Mürettebat"}, {en:"Headline", type:"Noun", tr:"Manşet"}, {en:"Uncover", type:"Verb", tr:"Ortaya çıkarmak"}, {en:"Corridor", type:"Noun", tr:"Koridor"}, {en:"On purpose", type:"Expression", tr:"Kasten"}, {en:"Accidentally", type:"Adverb", tr:"Kazara"}, {en:"Shocked", type:"Adj", tr:"Şaşkın"}, {en:"Amazingly", type:"Adverb", tr:"Şaşırtıcı şekilde"}, {en:"Melt", type:"Verb", tr:"Eritmek"}, {en:"Content", type:"Noun/Adj", tr:"İçerik / Memnun"}, {en:"Spread", type:"Verb", tr:"Yaymak"}, {en:"Damage", type:"Noun/Verb", tr:"Hasar"}, {en:"Offensive", type:"Adj", tr:"Saldırgan"}, {en:"Delete", type:"Verb", tr:"Silmek"}, {en:"Punish", type:"Verb", tr:"Cezalandırmak"}, {en:"Kidnap", type:"Verb", tr:"Kaçırmak"}, {en:"Set fire", type:"Verb phrase", tr:"Ateşe vermek"}, {en:"Master", type:"Noun", tr:"Usta"}, {en:"Fortunately", type:"Adverb", tr:"Neyse ki"}, {en:"Surprisingly", type:"Adverb", tr:"Şaşırtıcı şekilde"}, {en:"Unnecessary", type:"Adj", tr:"Gereksiz"}, {en:"Archeologist", type:"Noun", tr:"Arkeolog"}, {en: "Car", tr: " Araba"},{en: "FENERBAHÇE", tr:"En büyük"},{en :"Everythings forml",tr:" Herşey aşk için(bu da deli mi ne be)"}
+   [{"en":"achieve","tr":"başarmak"},{"en":"advantage","tr":"avantaj"},{"en":"advertisement","tr":"reklam"},{"en":"advice","tr":"tavsiye"},{"en":"afford","tr":"karşılayabilmek (maddi)"},{"en":"although","tr":"-e rağmen"},{"en":"announce","tr":"duyurmak"},{"en":"apologize","tr":"özür dilemek"},{"en":"argue","tr":"tartışmak"},{"en":"arrange","tr":"düzenlemek"},{"en":"as a result","tr":"sonuç olarak"},{"en":"avoid","tr":"kaçınmak"},{"en":"borrow","tr":"ödünç almak"},{"en":"budget","tr":"bütçe"},{"en":"cause","tr":"sebep olmak"},{"en":"challenge","tr":"meydan okuma / zorluk"},{"en":"choice","tr":"seçim"},{"en":"complain","tr":"şikayet etmek"},{"en":"decision","tr":"karar"},{"en":"deliver","tr":"teslim etmek"},{"en":"depend on","tr":"bağlı olmak"},{"en":"develop","tr":"geliştirmek"},{"en":"difference","tr":"fark"},{"en":"discuss","tr":"tartışmak"},{"en":"earn","tr":"kazanmak (para)"},{"en":"education","tr":"eğitim"},{"en":"encourage","tr":"teşvik etmek"},{"en":"experience","tr":"deneyim"},{"en":"explain","tr":"açıklamak"},{"en":"improve","tr":"geliştirmek"},{"en":"include","tr":"içermek"},{"en":"increase","tr":"artırmak"},{"en":"influence","tr":"etkilemek"},{"en":"instead of","tr":"yerine"},{"en":"invite","tr":"davet etmek"},{"en":"join","tr":"katılmak"},{"en":"manage","tr":"idare etmek / başarmak"},{"en":"mention","tr":"bahsetmek"},{"en":"offer","tr":"teklif etmek"},{"en":"opinion","tr":"görüş"},{"en":"opportunity","tr":"fırsat"},{"en":"organize","tr":"organize etmek"},{"en":"prefer","tr":"tercih etmek"},{"en":"prepare","tr":"hazırlamak"},{"en":"prevent","tr":"önlemek"},{"en":"problem","tr":"problem"},{"en":"promise","tr":"söz vermek"},{"en":"protect","tr":"korumak"},{"en":"recommend","tr":"tavsiye etmek"},{"en":"solution","tr":"çözüm"},{"en":"accept","tr":"kabul etmek"},{"en":"according to","tr":"-e göre"},{"en":"achievable","tr":"başarılabilir"},{"en":"activity","tr":"aktivite"},{"en":"actually","tr":"aslında"},{"en":"add","tr":"eklemek"},{"en":"additional","tr":"ek, ilave"},{"en":"admire","tr":"hayran olmak"},{"en":"admit","tr":"itiraf etmek"},{"en":"adult","tr":"yetişkin"},{"en":"adventure","tr":"macera"},{"en":"advice","tr":"tavsiye"},{"en":"affect","tr":"etkilemek"},{"en":"agreement","tr":"anlaşma"},{"en":"aim","tr":"amaç"},{"en":"allow","tr":"izin vermek"},{"en":"amazing","tr":"şaşırtıcı"},{"en":"amount","tr":"miktar"},{"en":"ancient","tr":"antik, eski"},{"en":"anxiety","tr":"kaygı"},{"en":"apartment","tr":"daire"},{"en":"application","tr":"başvuru"},{"en":"appointment","tr":"randevu"},{"en":"appreciate","tr":"takdir etmek"},{"en":"area","tr":"alan, bölge"},{"en":"argue with","tr":"biriyle tartışmak"},{"en":"article","tr":"makale"},{"en":"assist","tr":"yardım etmek"},{"en":"attempt","tr":"girişim"},{"en":"attention","tr":"dikkat"},{"en":"attract","tr":"çekmek"},{"en":"available","tr":"mevcut"},{"en":"average","tr":"ortalama"},{"en":"award","tr":"ödül"},{"en":"aware","tr":"farkında"},{"en":"background","tr":"arka plan, geçmiş"},{"en":"balance","tr":"denge"},{"en":"basic","tr":"temel"},{"en":"behavior","tr":"davranış"},{"en":"benefit","tr":"fayda"},{"en":"besides","tr":"ayrıca"},{"en":"bill","tr":"fatura"},{"en":"birth","tr":"doğum"},{"en":"blame","tr":"suçlamak"},{"en":"breathe","tr":"nefes almak"},{"en":"calm","tr":"sakin"},{"en":"career path","tr":"kariyer yolu"},{"en":"celebrate","tr":"kutlamak"},{"en":"certain","tr":"belirli"},{"en":"challenge yourself","tr":"kendine meydan okumak"}]
+];
+
+const B1PLUS = [
+    {en:"Lean back", tr:"arkaya yaslanmak"}, {en:"Candidate", tr:"aday"}, {en:"Apply for", tr:"başvurmak"}, {en:"In charge of", tr:"sorumlu olmak"}, {en:"Mark", tr:"not"}, {en:"Self-confidence", tr:"özgüven"}, {en:"Attitude", tr:"tutum"}, {en:"Responsible", tr:"sorumlu"}, {en:"Grade", tr:"not (puan)"}, {en:"Likability", tr:"sevilirlik"}, {en:"Qualification", tr:"yeterlilik, diploma"}, {en:"Impress", tr:"etkilemek"}, {en:"Soft skills", tr:"kişisel beceriler"}, {en:"Take to the street", tr:"protesto için sokağa çıkmak"}, {en:"Matter", tr:"önemli olmak"}, {en:"Charming", tr:"çekici"}, {en:"Sociable", tr:"sosyal"}, {en:"Second best", tr:"ikinci en iyi"}, {en:"Presentation", tr:"sunum"}, {en:"Practical skills", tr:"pratik beceriler"}, {en:"Tell the truth", tr:"doğruyu söylemek"}, {en:"Interview", tr:"mülakat"}, {en:"Employee", tr:"çalışan"}, {en:"Employer", tr:"işveren"}, {en:"Browser", tr:"internet tarayıcısı"}, {en:"Install", tr:"yüklemek"}, {en:"Download", tr:"indirmek"}, {en:"Type in", tr:"yazmak (klavyede)"}, {en:"Social networking site", tr:"sosyal medya sitesi"}, {en:"Browse", tr:"göz atmak"}, {en:"Record", tr:"kaydetmek"}, {en:"Icon", tr:"simge"}, {en:"Undergraduate", tr:"lisans öğrencisi"}, {en:"Postgraduate", tr:"yüksek lisans/doktora öğrencisi"}, {en:"Bachelor’s degree", tr:"lisans diploması"}, {en:"Internship", tr:"staj"}, {en:"Curriculum", tr:"müfredat"}, {en:"Syllabus", tr:"ders içeriği"}, {en:"Lecturer", tr:"öğretim görevlisi"}, {en:"Keen on", tr:"hevesli olmak"}, {en:"Old-fashioned", tr:"eski kafalı"}, {en:"Apparently", tr:"görünüşe göre"}, {en:"Instantly", tr:"anında"}, {en:"Fortunately", tr:"neyse ki"}, {en:"Reliable", tr:"güvenilir"},
+    {en:"Have in common", tr:"ortak yönü olmak"}, {en:"Get to know", tr:"tanımak"}, {en:"Get on well", tr:"iyi anlaşmak"}, {en:"Keep in touch", tr:"iletişimde kalmak"}, {en:"Prejudiced", tr:"önyargılı"}, {en:"Open-minded", tr:"açık fikirli"}, {en:"Expect", tr:"beklemek"}, {en:"Go viral", tr:"viral olmak"}, {en:"Friendship", tr:"arkadaşlık"}, {en:"Fall in love", tr:"aşık olmak"}, {en:"Through", tr:"aracılığıyla"}, {en:"Identical", tr:"aynı, özdeş"}, {en:"Coincidence", tr:"tesadüf"}, {en:"Get rid of", tr:"kurtulmak"}, {en:"Hang out", tr:"takılmak, vakit geçirmek"}, {en:"Take after", tr:"benzemek"}, {en:"Pretend", tr:"rol yapmak"}, {en:"Caring", tr:"ilgili, şefkatli"}, {en:"Elderly", tr:"yaşlı"}, {en:"Twin", tr:"ikiz"}, {en:"Grow up", tr:"büyümek"}, {en:"Mix somebody up", tr:"birini karıştırmak"}, {en:"Get on with", tr:"iyi geçinmek"}, {en:"Bring somebody up", tr:"büyütmek (çocuk)"}, {en:"Identity", tr:"kimlik"}, {en:"Confident", tr:"özgüvenli"}, {en:"Organized", tr:"düzenli"},
+    {en:"Competition", tr:"yarışma"}, {en:"Achievement", tr:"başarı"}, {en:"Promising", tr:"umut vadeden"}, {en:"Entrepreneur", tr:"girişimci"}, {en:"Determined", tr:"kararlı"}, {en:"Audience", tr:"izleyici"}, {en:"Goal", tr:"hedef"}, {en:"Frustrated", tr:"hayal kırıklığına uğramış"}, {en:"Appear", tr:"görünmek"}, {en:"Manage to", tr:"başarmak"}, {en:"Talented", tr:"yetenekli"}, {en:"Ability", tr:"yetenek"}, {en:"Give up", tr:"vazgeçmek"}, {en:"Profession", tr:"meslek"}, {en:"Introvert", tr:"içe dönük"}, {en:"Extrovert", tr:"dışa dönük"}, {en:"Outgoing", tr:"dışa dönük, sosyal"}, {en:"Sociable", tr:"sosyal"}, {en:"Sensitive", tr:"hassas"}, {en:"Narrow-minded", tr:"dar görüşlü"}, {en:"Brave", tr:"cesur"}, {en:"Enthusiastic", tr:"hevesli"}, {en:"Ambitious", tr:"hırslı"}, {en:"Cunning", tr:"kurnaz"}, {en:"Greedy", tr:"açgözlü"}, {en:"Stubborn", tr:"inatçı"}, {en:"Arrogant", tr:"kibirli"}, {en:"Moody", tr:"huysuz"}, {en:"Bossy", tr:"buyurgan"}, {en:"Forgetful", tr:"unutkan"}, {en:"Tight-fisted / mean", tr:"cimri"}, {en:"Nosy", tr:"meraklı (başkasına karışan)"}, {en:"Indecisive", tr:"kararsız"},
+    {en:"Pollution", tr:"kirlilik"}, {en:"Endangered", tr:"nesli tükenmekte olan"}, {en:"Conservation", tr:"koruma"}, {en:"Recycle", tr:"geri dönüştürmek"}, {en:"Unique", tr:"eşsiz"}, {en:"Threat", tr:"tehdit"}, {en:"Deforestation", tr:"ormansızlaşma"}, {en:"Poaching", tr:"kaçak avlanma"}, {en:"Species", tr:"tür"}, {en:"Variety", tr:"çeşitlilik"}, {en:"Promote", tr:"teşvik etmek"}, {en:"Wildlife", tr:"vahşi yaşam"}, {en:"Disappear", tr:"yok olmak"}, {en:"Habitat", tr:"yaşam alanı"}, {en:"Biodiversity", tr:"biyolojik çeşitlilik"}, {en:"Creature", tr:"yaratık"}, {en:"Fashionable", tr:"modaya uygun"}, {en:"Stylish", tr:"şık"}, {en:"Chic", tr:"zarif"}, {en:"Tight", tr:"dar"}, {en:"Loose", tr:"bol"}, {en:"Patterned", tr:"desenli"}, {en:"Striped", tr:"çizgili"}, {en:"Denim", tr:"kot kumaş"}, {en:"Suede", tr:"süet"}, {en:"Dress up", tr:"şık giyinmek"}, {en:"Iron", tr:"ütü yapmak"},
+    {en:"Homestay", tr:"aile yanında konaklama"}, {en:"Greet", tr:"selamlamak"}, {en:"Vaccination", tr:"aşı"}, {en:"Realize", tr:"fark etmek"}, {en:"Contemporary", tr:"çağdaş"}, {en:"Insect repellent", tr:"böcek kovucu"}, {en:"Civilization", tr:"medeniyet"}, {en:"Ruins", tr:"kalıntılar"}, {en:"Ingredients", tr:"malzemeler"}, {en:"Crunchy", tr:"çıtır"}, {en:"Creamy", tr:"kremamsı"}, {en:"Spicy", tr:"baharatlı"}, {en:"Cuisine", tr:"mutfak"}, {en:"Nausea", tr:"mide bulantısı"}, {en:"Diarrhea", tr:"ishal"}, {en:"Sprained ankle", tr:"burkulmuş ayak bileği"}, {en:"Wound", tr:"yara"}, {en:"Blister", tr:"su toplaması"}, {en:"Faint", tr:"bayılmak"}, {en:"Prescribe medicine", tr:"ilaç yazmak"},
+    {en:"Neighborhood", tr:"mahalle"}, {en:"Accommodation", tr:"konaklama"}, {en:"Price range", tr:"fiyat aralığı"}, {en:"Top floor", tr:"en üst kat"}, {en:"Entire", tr:"tüm"}, {en:"Cope with", tr:"başa çıkmak"}, {en:"Attic", tr:"çatı katı"}, {en:"Basement", tr:"bodrum"}, {en:"Doorbell", tr:"kapı zili"}, {en:"Queue", tr:"kuyruk"}, {en:"Ask permission", tr:"izin istemek"}, {en:"Cloggu", tr:"tıkanmış"}, {en:"Jammed", tr:"sıkışmış"}, {en:"Torn", tr:"yırtılmış"}, {en:"Stain", tr:"leke"}, {en:"Spill", tr:"dökmek"},
+    {en:"Podcast", tr:"podcast"}, {en:"Brainstorm", tr:"beyin fırtınası yapmak"}, {en:"Informative", tr:"bilgilendirici"}, {en:"Improvise", tr:"doğaçlama yapmak"}, {en:"Relevant", tr:"ilgili"}, {en:"Avoid", tr:"kaçınmak"}, {en:"Subscribe", tr:"abone olmak"}, {en:"Suggest", tr:"önerilmek"}, {en:"Burglary", tr:"ev hırsızlığı"}, {en:"Fraud", tr:"dolandırıcılık"}, {en:"Arson", tr:"kundaklama"}, {en:"Shoplifting", tr:"mağaza hırsızlığı"}, {en:"Forgery", tr:"sahtecilik"}, {en:"Harassment", tr:"taciz"}, {en:"Smuggling", tr:"kaçakçılık"}, {en:"Mugging", tr:"kapkaç"}, {en:"Fascinated", tr:"hayran olmak"},
+    {en:"Dopamine", tr:"dopamin"}, {en:"Trailer", tr:"fragman"}, {en:"Facial expressions", tr:"yüz ifadeleri"}, {en:"Amuse", tr:"eğlendirmek"}, {en:"Disappoint", tr:"hayal kırıklığına uğratmak"}, {en:"Fascinate", tr:"büyülemek"}, {en:"Cliffhanger", tr:"merak uyandıran son"}, {en:"Binge", tr:"art arda izlemek"}, {en:"Release", tr:"yayınlamak"}, {en:"Perform", tr:"performans sergilemek"}, {en:"Instrument", tr:"enstrüman"}, {en:"Addictive", tr:"bağımlılık yapıcı"},
+    {en:"Workout", tr:"egzersiz"}, {en:"Essential", tr:"gerekli"}, {en:"Competitor", tr:"rakip"}, {en:"Opponent", tr:"rakip"}, {en:"Referee", tr:"hakem"}, {en:"Beat", tr:"yenmek"}, {en:"Score", tr:"skor yapmak"},    {"en":"identity","tr":"kimlik"},{"en":"exchange","tr":"değiş tokuş yapmak"},{"en":"confident","tr":"özgüvenli"},{"en":"organized","tr":"düzenli"},{"en":"mainly","tr":"çoğunlukla"},{"en":"connection","tr":"bağlantı"},{"en":"community","tr":"topluluk"},{"en":"on behalf of","tr":"adına"},{"en":"honour","tr":"onur"},{"en":"end up","tr":"sonunda olmak"},{"en":"as though","tr":"sanki"},{"en":"forgetful","tr":"unutkan"},{"en":"bring up","tr":"gündeme getirmek"},{"en":"grow apart","tr":"uzaklaşmak"},{"en":"compete","tr":"rekabet etmek"},{"en":"fingerprint","tr":"parmak izi"},{"en":"measurements","tr":"ölçümler"},{"en":"refund","tr":"geri ödeme"},{"en":"give away","tr":"hediye etmek / ele vermek"},{"en":"pick up","tr":"almak / öğrenmek"},{"en":"competition","tr":"yarışma"},{"en":"achievement","tr":"başarı"},{"en":"attitude","tr":"tutum"},{"en":"promising","tr":"umut vadeden"},{"en":"entrepreneur","tr":"girişimci"},{"en":"circus","tr":"sirk"},{"en":"determined","tr":"kararlı"},{"en":"confident","tr":"özgüvenli"},{"en":"range","tr":"çeşitlilik, aralık"},{"en":"piece","tr":"parça"},{"en":"audience","tr":"izleyici"},{"en":"goal","tr":"hedef"},{"en":"bright","tr":"zeki / parlak"},{"en":"frustrated","tr":"hayal kırıklığına uğramış"},{"en":"appear","tr":"görünmek"},{"en":"manage to","tr":"başarmak"},{"en":"personality","tr":"kişilik"},{"en":"similar","tr":"benzer"},{"en":"talented","tr":"yetenekli"},{"en":"ability","tr":"yetenek"},{"en":"further","tr":"daha ileri"},{"en":"give up","tr":"vazgeçmek"},{"en":"profession","tr":"meslek"},{"en":"speak in public","tr":"topluluk önünde konuşmak"},{"en":"talkative","tr":"konuşkan"},{"en":"shy","tr":"utangaç"},{"en":"honest","tr":"dürüst"},{"en":"patient","tr":"sabırlı"},{"en":"introvert","tr":"içe dönük"},{"en":"extrovert","tr":"dışa dönük"},{"en":"outgoing","tr":"dışa dönük, sosyal"},{"en":"sociable","tr":"sosyal"},{"en":"serious","tr":"ciddi"},{"en":"sensitive","tr":"hassas"},{"en":"open-minded","tr":"açık fikirli"},{"en":"narrow-minded","tr":"dar görüşlü"},{"en":"brave","tr":"cesur"},{"en":"flexible","tr":"esnek"},{"en":"valuable","tr":"değerli"},{"en":"affectionate","tr":"sevecen"},{"en":"sensible","tr":"mantıklı"},{"en":"enthusiastic","tr":"hevesli"},{"en":"self-confident","tr":"kendine güvenen"},{"en":"ambitious","tr":"hırslı"},{"en":"naive","tr":"saf"},{"en":"foolish","tr":"aptalca"},{"en":"half-witted","tr":"yarı aptal"},{"en":"dumb","tr":"aptal"},{"en":"cunning","tr":"kurnaz"},{"en":"greedy","tr":"açgözlü"},{"en":"stubborn","tr":"inatçı"},{"en":"ill-mannered","tr":"kaba"},{"en":"arrogant","tr":"kibirli"},{"en":"moody","tr":"huysuz"},{"en":"bossy","tr":"buyurgan"},{"en":"forgetful","tr":"unutkan"},{"en":"tight-fisted / mean","tr":"cimri"},{"en":"nosy","tr":"meraklı (başkalarının işine karışan)"},{"en":"insecure","tr":"özgüvensiz"},{"en":"indecisive","tr":"kararsız"},{"en":"express","tr":"ifade etmek"},{"en":"describe","tr":"tanımlamak"},{"en":"except","tr":"hariç"},{"en":"joke around","tr":"şakalaşmak"},{"en":"cover up","tr":"örtbas etmek"},{"en":"volunteer","tr":"gönüllü olmak"},{"en":"look into","tr":"araştırmak"},{"en":"point out","tr":"belirtmek"},{"en":"fix","tr":"tamir etmek"},{"en":"mend","tr":"onarmak"},{"en":"put someone off","tr":"birini soğutmak"},{"en":"come up with","tr":"fikir bulmak"},{"en":"include","tr":"içermek"},{"en":"require","tr":"gerektirmek"},{"en":"draw attention","tr":"dikkat çekmek"},{"en":"lose interest","tr":"ilgisini kaybetmek"},
+   {"en":"make mistakes","tr":"hata yapmak"},{"en":"succeed","tr":"başarmak"},{"en":"achieve","tr":"başarmak"},{"en":"value","tr":"değer vermek"},{"en":"pollution","tr":"kirlilik"},{"en":"endangered","tr":"nesli tükenmekte olan"},{"en":"conservation","tr":"koruma"},{"en":"recycle","tr":"geri dönüştürmek"},{"en":"unique","tr":"eşsiz"},{"en":"spectacular","tr":"muhteşem"},{"en":"consider","tr":"düşünmek"},{"en":"threat","tr":"tehdit"},{"en":"logging","tr":"ağaç kesimi"},{"en":"deforestation","tr":"ormansızlaşma"},{"en":"poaching","tr":"kaçak avlanma"},{"en":"tagging","tr":"etiketleme"},{"en":"species","tr":"tür"},{"en":"protection","tr":"koruma"},{"en":"variety","tr":"çeşitlilik"},{"en":"threaten","tr":"tehdit etmek"},{"en":"promote","tr":"teşvik etmek"},{"en":"plant","tr":"bitki / dikmek"},{"en":"lean back","tr":"arkaya yaslanmak"},{"en":"candidate","tr":"aday"},{"en":"apply for","tr":"başvurmak"},{"en":"in charge of","tr":"sorumlu olmak"},{"en":"mark","tr":"not"},{"en":"self-confidence","tr":"özgüven"},{"en":"responsible","tr":"sorumlu"},{"en":"grade","tr":"not (puan)"},{"en":"likability","tr":"sevilirlik"},{"en":"qualification","tr":"yeterlilik, diploma"},{"en":"impress","tr":"etkilemek"},{"en":"soft skills","tr":"kişisel beceriler"},{"en":"take to the street","tr":"protesto için sokağa çıkmak"},{"en":"matter","tr":"önemli olmak"},{"en":"charming","tr":"çekici"},{"en":"wetland","tr":"sulak alan"},{"en":"dam","tr":"baraj"},{"en":"construct","tr":"inşa etmek"},{"en":"recover","tr":"iyileşmek"},{"en":"protect","tr":"korumak"},{"en":"prevent","tr":"önlemek"},{"en":"wildlife","tr":"vahşi yaşam"},{"en":"damage","tr":"zarar / zarar vermek"},{"en":"disappear","tr":"yok olmak"},{"en":"environment","tr":"çevre"},{"en":"melt","tr":"erimek"},{"en":"temperature","tr":"sıcaklık"},{"en":"habitat","tr":"yaşam alanı"},{"en":"biodiversity","tr":"biyolojik çeşitlilik"},{"en":"climate","tr":"iklim"},{"en":"creature","tr":"yaratık"},{"en":"stream","tr":"dere"},{"en":"river","tr":"nehir"},{"en":"lake","tr":"göl"},{"en":"leaf","tr":"yaprak"},{"en":"branch","tr":"dal"},{"en":"skin","tr":"deri"},{"en":"scale","tr":"pul"},{"en":"feather","tr":"tüy"},{"en":"wing","tr":"kanat"},{"en":"web","tr":"ağ"},{"en":"shell","tr":"kabuk"},{"en":"paw","tr":"pati"},{"en":"take action","tr":"harekete geçmek"},{"en":"focus on","tr":"odaklanmak"},{"en":"spread","tr":"yaymak"},{"en":"face (a problem)","tr":"yüzleşmek"},{"en":"resolve","tr":"çözmek"},{"en":"tackle","tr":"üstesinden gelmek"},{"en":"deal with","tr":"ilgilenmek"},{"en":"find an answer to","tr":"çözüm bulmak"},{"en":"aware","tr":"farkında"},{"en":"aware of","tr":"farkında olmak"},{"en":"appreciate","tr":"takdir etmek"},{"en":"increase","tr":"artırmak"},{"en":"limit","tr":"sınır / sınırlamak"},{"en":"survive","tr":"hayatta kalmak"},{"en":"count","tr":"saymak"},{"en":"destroy","tr":"yok etmek"}
+   [{"en":"compete","tr":"rekabet etmek"},{"en":"fingerprint","tr":"parmak izi"},{"en":"measurements","tr":"ölçümler"},{"en":"refund","tr":"geri ödeme"},{"en":"give away","tr":"hediye etmek / ele vermek"},{"en":"pick up","tr":"almak / öğrenmek"},{"en":"competition","tr":"yarışma"},{"en":"achievement","tr":"başarı"},{"en":"attitude","tr":"tutum"},{"en":"promising","tr":"umut vadeden"},{"en":"entrepreneur","tr":"girişimci"},{"en":"circus","tr":"sirk"},{"en":"determined","tr":"kararlı"},{"en":"confident","tr":"özgüvenli"},{"en":"range","tr":"çeşitlilik, aralık"},{"en":"piece","tr":"parça"},{"en":"audience","tr":"izleyici"},{"en":"goal","tr":"hedef"},{"en":"bright","tr":"zeki / parlak"},{"en":"frustrated","tr":"hayal kırıklığına uğramış"},{"en":"appear","tr":"görünmek"},{"en":"manage to","tr":"başarmak"},{"en":"personality","tr":"kişilik"},{"en":"similar","tr":"benzer"},{"en":"talented","tr":"yetenekli"},{"en":"ability","tr":"yetenek"},{"en":"further","tr":"daha ileri"},{"en":"give up","tr":"vazgeçmek"},{"en":"profession","tr":"meslek"},{"en":"speak in public","tr":"topluluk önünde konuşmak"},{"en":"talkative","tr":"konuşkan"},{"en":"shy","tr":"utangaç"},{"en":"honest","tr":"dürüst"},{"en":"patient","tr":"sabırlı"},{"en":"introvert","tr":"içe dönük"},{"en":"extrovert","tr":"dışa dönük"},{"en":"outgoing","tr":"dışa dönük, sosyal"},{"en":"sociable","tr":"sosyal"},{"en":"serious","tr":"ciddi"},{"en":"sensitive","tr":"hassas"},{"en":"open-minded","tr":"açık fikirli"},{"en":"narrow-minded","tr":"dar görüşlü"},{"en":"brave","tr":"cesur"},{"en":"flexible","tr":"esnek"},{"en":"valuable","tr":"değerli"},{"en":"affectionate","tr":"sevecen"},{"en":"sensible","tr":"mantıklı"},{"en":"enthusiastic","tr":"hevesli"},{"en":"self-confident","tr":"kendine güvenen"},{"en":"ambitious","tr":"hırslı"},{"en":"naive","tr":"saf"},{"en":"foolish","tr":"aptalca"},{"en":"half-witted","tr":"yarı aptal"},{"en":"dumb","tr":"aptal"},{"en":"cunning","tr":"kurnaz"},{"en":"greedy","tr":"açgözlü"},{"en":"stubborn","tr":"inatçı"},{"en":"ill-mannered","tr":"kaba"},{"en":"arrogant","tr":"kibirli"},{"en":"moody","tr":"huysuz"},{"en":"bossy","tr":"buyurgan"},{"en":"forgetful","tr":"unutkan"},{"en":"tight-fisted / mean","tr":"cimri"},{"en":"nosy","tr":"meraklı (başkalarının işine karışan)"},{"en":"insecure","tr":"özgüvensiz"},{"en":"indecisive","tr":"kararsız"},{"en":"express","tr":"ifade etmek"},{"en":"describe","tr":"tanımlamak"},{"en":"except","tr":"hariç"},{"en":"joke around","tr":"şakalaşmak"},{"en":"cover up","tr":"örtbas etmek"},{"en":"volunteer","tr":"gönüllü olmak"},{"en":"look into","tr":"araştırmak"},{"en":"point out","tr":"belirtmek"},{"en":"fix","tr":"tamir etmek"},{"en":"mend","tr":"onarmak"},{"en":"put someone off","tr":"birini soğutmak"},{"en":"come up with","tr":"fikir bulmak"},{"en":"include","tr":"içermek"},{"en":"require","tr":"gerektirmek"},{"en":"draw attention","tr":"dikkat çekmek"},{"en":"lose interest","tr":"ilgisini kaybetmek"},{"en":"make mistakes","tr":"hata yapmak"},{"en":"succeed","tr":"başarmak"},{"en":"achieve","tr":"başarmak"},{"en":"value","tr":"değer vermek"},{"en":"pollution","tr":"kirlilik"},{"en":"endangered","tr":"nesli tükenmekte olan"},{"en":"conservation","tr":"koruma"},{"en":"recycle","tr":"geri dönüştürmek"},{"en":"unique","tr":"eşsiz"},{"en":"spectacular","tr":"muhteşem"},{"en":"consider","tr":"düşünmek"},{"en":"threat","tr":"tehdit"},{"en":"logging","tr":"ağaç kesimi"},{"en":"deforestation","tr":"ormansızlaşma"},{"en":"poaching","tr":"kaçak avlanma"},{"en":"tagging","tr":"etiketleme"},{"en":"species","tr":"tür"},{"en":"protection","tr":"koruma"},{"en":"variety","tr":"çeşitlilik"},{"en":"threaten","tr":"tehdit etmek"},{"en":"promote","tr":"teşvik etmek"},{"en":"plant","tr":"bitki / dikmek"},{"en":"lean back","tr":"arkaya yaslanmak"},{"en":"candidate","tr":"aday"},{"en":"apply for","tr":"başvurmak"},{"en":"in charge of","tr":"sorumlu olmak"},{"en":"mark","tr":"not"},{"en":"self-confidence","tr":"özgüven"},{"en":"responsible","tr":"sorumlu"},{"en":"grade","tr":"not (puan)"},{"en":"likability","tr":"sevilirlik"},{"en":"qualification","tr":"yeterlilik, diploma"},{"en":"impress","tr":"etkilemek"},{"en":"soft skills","tr":"kişisel beceriler"},{"en":"take to the street","tr":"protesto için sokağa çıkmak"},{"en":"matter","tr":"önemli olmak"},{"en":"charming","tr":"çekici"},{"en":"wetland","tr":"sulak alan"},{"en":"dam","tr":"baraj"},{"en":"construct","tr":"inşa etmek"},{"en":"recover","tr":"iyileşmek"},{"en":"protect","tr":"korumak"},{"en":"prevent","tr":"önlemek"},{"en":"wildlife","tr":"vahşi yaşam"},{"en":"damage","tr":"zarar / zarar vermek"},{"en":"disappear","tr":"yok olmak"},{"en":"environment","tr":"çevre"},{"en":"melt","tr":"erimek"},{"en":"temperature","tr":"sıcaklık"},{"en":"habitat","tr":"yaşam alanı"},{"en":"biodiversity","tr":"biyolojik çeşitlilik"},{"en":"climate","tr":"iklim"},{"en":"creature","tr":"yaratık"},{"en":"stream","tr":"dere"},{"en":"river","tr":"nehir"},{"en":"lake","tr":"göl"},{"en":"leaf","tr":"yaprak"},{"en":"branch","tr":"dal"},{"en":"skin","tr":"deri"},{"en":"scale","tr":"pul"},{"en":"feather","tr":"tüy"},{"en":"wing","tr":"kanat"},{"en":"web","tr":"ağ"},{"en":"shell","tr":"kabuk"},{"en":"paw","tr":"pati"},{"en":"take action","tr":"harekete geçmek"},{"en":"focus on","tr":"odaklanmak"},{"en":"spread","tr":"yaymak"},{"en":"face (a problem)","tr":"yüzleşmek"},{"en":"resolve","tr":"çözmek"},{"en":"tackle","tr":"üstesinden gelmek"},{"en":"deal with","tr":"ilgilenmek"},{"en":"find an answer to","tr":"çözüm bulmak"},{"en":"aware","tr":"farkında"},{"en":"aware of","tr":"farkında olmak"},{"en":"appreciate","tr":"takdir etmek"},{"en":"increase","tr":"artırmak"},{"en":"limit","tr":"sınır / sınırlamak"},{"en":"survive","tr":"hayatta kalmak"},{"en":"count","tr":"saymak"},{"en":"destroy","tr":"yok etmek"}]
+];
+
+/* ---------------- GAME SYSTEM ---------------- */
+
+let words=[];
+let score=0;
+let time=67;
+let timer;
+let currentAnswer="";
+let username="";
+
+function setLevel(level){
+    username=document.getElementById("username").value.trim() || "Nobody";
+    words = level==="B1" ? B1 : B1PLUS;
+    document.getElementById("menu").style.display="none";
+    document.getElementById("game").style.display="block";
+    startGame();
+}
+
+function startGame(){
+    score=0;
+    time=67;
+    document.getElementById("score").innerText="Score: 0";
+    document.getElementById("timer").innerText=time;
+
+    timer=setInterval(()=>{
+        time--;
+        document.getElementById("timer").innerText=time;
+        if(time<=0){
+            clearInterval(timer);
+            endGame();
+        }
+    },1000);
+
+    nextQuestion();
+}
+
+function nextQuestion(){
+    if(time<=0) return;
+
+    let random=words[Math.floor(Math.random()*words.length)];
+    let askEnglish=Math.random()>0.5;
+
+    let questionText=askEnglish?random.en:random.tr;
+    currentAnswer=askEnglish?random.tr:random.en;
+
+    document.getElementById("question").innerText=questionText;
+
+    let options=[currentAnswer];
+
+    while(options.length<4){
+        let rand=words[Math.floor(Math.random()*words.length)];
+        let opt=askEnglish?rand.tr:rand.en;
+        if(!options.includes(opt)) options.push(opt);
+    }
+
+    options.sort(()=>Math.random()-0.5);
+
+    let html="";
+    options.forEach(opt=>{
+        let safeOpt=opt.replace(/'/g,"\\'");
+        html+=`<button class="option" onclick="checkAnswer(this,'${safeOpt}')">${opt}</button>`;
+    });
+
+    document.getElementById("options").innerHTML=html;
+}
+
+function checkAnswer(btn,answer){
+    document.querySelectorAll('.option').forEach(b=>b.onclick=null);
+
+    if(answer===currentAnswer){
+        btn.classList.add("correct");
+        score+=10;
+    }else{
+        btn.classList.add("wrong");
+        document.querySelectorAll('.option').forEach(b=>{
+            if(b.innerText===currentAnswer) b.classList.add("correct");
+        });
+    }
+
+    document.getElementById("score").innerText="Score: "+score;
+    setTimeout(nextQuestion,800);
+}
+
+async function endGame(){
+    document.getElementById("game").style.display="none";
+    document.getElementById("result").style.display="block";
+    document.getElementById("finalScore").innerText=username+" - Skor: "+score;
+    await saveScore();
+    await showLeaderboard();
+}
+
+function restartGame(){
+    document.getElementById("result").style.display="none";
+    document.getElementById("game").style.display="block";
+    clearInterval(timer);
+    startGame();
+}
+
+/* ---------------- FIRESTORE ---------------- */
+
+async function saveScore(){
+    await addDoc(collection(db,"leaderboard"),{
+        name:username,
+        score:score,
+        createdAt:new Date()
+    });
+}
+
+async function showLeaderboard(){
+    const q=query(collection(db,"leaderboard"),
+        orderBy("score","desc"),
+        limit(10)
+    );
+
+    const snapshot=await getDocs(q);
+
+    let table="<table><tr><th>#</th><th>İsim</th><th>Skor</th></tr>";
+    let rank=1;
+
+    snapshot.forEach(doc=>{
+        let data=doc.data();
+
+        let rankClass="";
+        if(rank===1) rankClass="gold";
+        if(rank===2) rankClass="silver";
+        if(rank===3) rankClass="bronze";
+
+        table+=`<tr class="${rankClass}">
+                    <td>${rank}</td>
+                    <td>${data.name}</td>
+                    <td>${data.score}</td>
+                </tr>`;
+        rank++;
+    });
+
+    table+="</table>";
+    document.getElementById("leaderboard").innerHTML=table;
+}
+</script>
+
+</body>
+</html>
